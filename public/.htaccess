@@ -1,1 +1,5 @@
-RedirectMatch 301 ^/details/([a-zA-Z-']*)$ /details/$1.html
+# Le site est généré au format répertoire : /details/<slug>/index.html.
+# On redirige les anciennes URLs en .html (et celles sans slash final) vers la
+# version à jour du répertoire.
+RedirectMatch 301 ^/details/(.+)\.html$ /details/$1/
+RedirectMatch 301 ^/details/([^/]+)$ /details/$1/
