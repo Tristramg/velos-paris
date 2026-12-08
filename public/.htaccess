@@ -1,5 +1,4 @@
 # Le site est généré au format répertoire : /details/<slug>/index.html.
-# On redirige les anciennes URLs en .html (et celles sans slash final) vers la
-# version à jour du répertoire.
-RedirectMatch 301 ^/details/(.+)\.html$ /details/$1/
-RedirectMatch 301 ^/details/([^/]+)$ /details/$1/
+# Les URLs sans slash final sont redirigées vers le répertoire correspondant.
+# Les anciens fichiers .html sont supprimés à chaque déploiement (mirror --delete).
+RedirectMatch 301 ^/details/([^./]+)$ /details/$1/
