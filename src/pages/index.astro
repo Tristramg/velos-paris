@@ -185,7 +185,10 @@ const buildTime = DateTime.local().toFormat("dd/LL/yyyy à HH:mm");
     trigger.addEventListener('change', (e) => {
       isAvg =
         (e.target as HTMLInputElement).getAttribute('data-avg') === 'true';
-      // Update avg state in components
+      // Let the React tiles know whether to show averages or totals.
+      document.dispatchEvent(
+        new CustomEvent('counter-avg-change', { detail: isAvg })
+      );
     });
   });
 </script>

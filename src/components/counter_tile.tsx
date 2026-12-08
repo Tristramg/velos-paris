@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { CounterStat } from "../lib/types";
 
 const Num = ({ n }: { n: number }) => (
@@ -24,10 +25,32 @@ type Props = {
 };
 
 function Counter({ stat, avg, rank, counterCount, click }: Props) {
-	const week = avg ? Math.round(stat.week / 7) : stat.week;
-	const month = avg ? Math.round(stat.month / 30) : stat.month;
-	const year = avg ? Math.round(stat.year / stat.daysThisYear) : stat.year;
-	const total = avg ? Math.round(stat.total / stat.days) : stat.total;
+	const [showAvg, setShowAvg] = useState(avg);
+
+	useEffect(() => {
+		// Sync with the radio that may have been toggled before hydration, then
+		// follow every subsequent change.
+		const syncWithControls = () => {
+			const checked = document.querySelector<HTMLInputElement>(
+				".sort-trigger:checked",
+			);
+			setShowAvg(checked ? checked.dataset.avg === "true" : avg);
+		};
+		const onAvgChange = (event: Event) => {
+			setShowAvg((event as CustomEvent<boolean>).detail);
+		};
+
+		syncWithControls();
+		document.addEventListener("counter-avg-change", onAvgChange);
+		return () => {
+			document.removeEventListener("counter-avg-change", onAvgChange);
+		};
+	}, [avg]);
+
+	const week = showAvg ? Math.round(stat.week / 7) : stat.week;
+	const month = showAvg ? Math.round(stat.month / 30) : stat.month;
+	const year = showAvg ? Math.round(stat.year / stat.daysThisYear) : stat.year;
+	const total = showAvg ? Math.round(stat.total / stat.days) : stat.total;
 	return (
 		<div className="counter-tile">
 			<div className="counter-tile-rank grey">
