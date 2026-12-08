@@ -15,6 +15,13 @@ import { DateTime } from "luxon";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { Image } from "astro:assets";
 
+// Les anciens slugs (nom sans numéro et sites absorbés) redirigent vers la
+// page du site de référence.
+const { redirectTo } = Astro.props as { redirectTo?: string | null };
+if (redirectTo) {
+	return Astro.redirect(`/details/${redirectTo}/`, 301);
+}
+
 const counter_data = (table: string, slug: string, constraint: string = "") => `
 SELECT channel_name, sum_counts, date
 FROM ${table}_view
@@ -132,9 +139,71 @@ export async function getStaticPaths() {
 	const metadata = await connection.run("SELECT slug FROM counter_group");
 	const rows = await metadata.getRows();
 
-	return rows.map((row: any) => ({
+	const paths: {
+		params: { counter: string };
+		props: { redirectTo: string | null };
+	}[] = rows.map((row: any) => ({
 		params: { counter: row[0].toString() },
+		props: { redirectTo: null },
 	}));
+	const knownSlugs = new Set(paths.map((path) => path.params.counter));
+
+	// Anciens slugs des sites fusionnés : le nom sans numéro qui était utilisé
+	// avant, et les slugs des sites absorbés.
+	const aliases = await connection.run(`
+		WITH merged AS (
+			SELECT DISTINCT overridden_site_id FROM site_merge
+		),
+		aliases AS (
+			SELECT
+				site_metadata.slug AS target,
+				trim(
+					regexp_replace(
+						lower(strip_accents(site_metadata.name)),
+						'[^a-z0-9]+', '-', 'g'
+					),
+					'-'
+				) AS alias
+			FROM site_metadata
+			JOIN merged ON merged.overridden_site_id = site_metadata.id_site
+			UNION ALL
+			SELECT
+				site_metadata.slug AS target,
+				trim(
+					regexp_replace(
+						lower(strip_accents(absorbed.nom_site)),
+						'[^a-z0-9]+', '-', 'g'
+					),
+					'-'
+				) AS alias
+			FROM site_merge
+			JOIN site_metadata
+				ON site_metadata.id_site = site_merge.overridden_site_id
+			JOIN (
+				SELECT id_site_brut, arg_max(nom_site, date) AS nom_site
+				FROM comptage_courant
+				GROUP BY id_site_brut
+			) AS absorbed ON absorbed.id_site_brut = site_merge.site_id
+		)
+		SELECT target, alias
+		FROM aliases
+		WHERE alias <> target
+		  AND alias <> ''
+	`);
+	for (const row of await aliases.getRows()) {
+		const target = row[0].toString();
+		const alias = row[1].toString();
+		if (knownSlugs.has(alias)) {
+			continue;
+		}
+		knownSlugs.add(alias);
+		paths.push({
+			params: { counter: alias },
+			props: { redirectTo: target },
+		});
+	}
+
+	return paths;
 }
 
 // Get data for this specific counter

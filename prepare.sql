@@ -140,10 +140,12 @@ CREATE OR REPLACE VIEW compteur_metadata AS
     GROUP BY id_compteur;
 
 -- Métadonnées des sites actifs cette année, une ligne par site effectif après
--- application de `site_merges.csv`. Pour un site fusionné, le nom peut être
--- écrasé par `override_name` (sinon on garde celui du site de référence,
--- `id_site_brut = id_site`), les coordonnées sont celles du site de référence,
--- et les canaux de tous les sites absorbés sont rassemblés.
+-- application de `site_merges.csv`. Pour un site fusionné :
+-- * `name` peut être écrasé par `override_name` pour l’affichage ;
+-- * `slug` reste calculé à partir du nom du site de référence
+--   (`id_site_brut = id_site`) afin de garder des URLs stables ;
+-- * les coordonnées sont celles du site de référence ;
+-- * les canaux de tous les sites absorbés sont rassemblés.
 CREATE OR REPLACE TABLE site_metadata AS
     WITH sites AS (
         SELECT
@@ -156,6 +158,13 @@ CREATE OR REPLACE TABLE site_metadata AS
                 ),
                 arg_max(nom_site, date)
             ) AS nom_site,
+            coalesce(
+                arg_max(
+                    CASE WHEN id_site = id_site_brut THEN nom_site END,
+                    date
+                ),
+                arg_max(nom_site, date)
+            ) AS nom_site_reference,
             coalesce(
                 arg_max(
                     CASE WHEN id_site = id_site_brut THEN coordinates END,
@@ -191,6 +200,7 @@ CREATE OR REPLACE TABLE site_metadata AS
         SELECT
             sites.id_site,
             sites.nom_site,
+            sites.nom_site_reference,
             sites.coordinates,
             sites.installation_date,
             canaux.single_counters,
@@ -201,6 +211,11 @@ CREATE OR REPLACE TABLE site_metadata AS
                     THEN sites.nom_site || ' (' || canaux.canaux || ')'
                 ELSE sites.nom_site
             END AS name,
+            CASE
+                WHEN count(*) OVER (PARTITION BY sites.nom_site_reference) > 1
+                    THEN sites.nom_site_reference || ' (' || canaux.canaux || ')'
+                ELSE sites.nom_site_reference
+            END AS slug_name,
         FROM sites
         LEFT JOIN canaux USING (id_site)
     ),
@@ -208,7 +223,7 @@ CREATE OR REPLACE TABLE site_metadata AS
         SELECT
             *,
             trim(
-                regexp_replace(lower(strip_accents(name)), '[^a-z0-9]+', '-', 'g'),
+                regexp_replace(lower(strip_accents(slug_name)), '[^a-z0-9]+', '-', 'g'),
                 '-'
             ) AS base_slug,
         FROM nommes
