@@ -179,11 +179,8 @@ export async function getStaticPaths() {
 			FROM site_merge
 			JOIN site_metadata
 				ON site_metadata.id_site = site_merge.overridden_site_id
-			JOIN (
-				SELECT id_site_brut, arg_max(nom_site, date) AS nom_site
-				FROM comptage_courant
-				GROUP BY id_site_brut
-			) AS absorbed ON absorbed.id_site_brut = site_merge.site_id
+			JOIN raw_site_name AS absorbed
+				ON absorbed.id_site_brut = site_merge.site_id
 		)
 		SELECT target, alias
 		FROM aliases
