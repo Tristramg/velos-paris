@@ -139,6 +139,16 @@ CREATE OR REPLACE VIEW compteur_metadata AS
     FROM comptage_courant
     GROUP BY id_compteur;
 
+-- Nom des sites bruts avant fusion, pour retrouver les anciens slugs des
+-- sites absorbés. Cette table est matérialisée pour que la génération du site
+-- n’ait pas besoin de relire les parquets sources.
+CREATE OR REPLACE TABLE raw_site_name AS
+    SELECT
+        id_site_brut,
+        arg_max(nom_site, date) AS nom_site,
+    FROM comptage_courant
+    GROUP BY id_site_brut;
+
 -- Métadonnées des sites actifs cette année, une ligne par site effectif après
 -- application de `site_merges.csv`. Pour un site fusionné :
 -- * `name` peut être écrasé par `override_name` pour l’affichage ;
