@@ -8,7 +8,7 @@ import { Protocol } from "pmtiles";
 const popupHTML = (counter: CounterStat): string => `
 <h3>${counter.id}</h3>
 <p><b>${counter.day}</b> passages hier</p>
-<a href=/details/${counter.slug}>Voir les détails</a>
+<a href="/details/${counter.slug}/">Voir les détails</a>
 `;
 
 type Props = {

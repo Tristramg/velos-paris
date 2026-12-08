@@ -58,7 +58,7 @@ function Counter({ stat, avg, rank, counterCount, click }: Props) {
 				<br />
 				Top&nbsp;{rank}/{counterCount}
 			</div>
-			<a href={`/details/${stat.slug}`}>
+			<a href={`/details/${stat.slug}/`}>
 				<div className="counter-tile-link">
 					<h2>{stat.id}</h2>
 					<p>

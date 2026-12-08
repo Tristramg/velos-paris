@@ -90,6 +90,9 @@ jobs:
         with:
           name: website
           path: dist
+          # .htaccess est indispensable pour les redirections, mais les
+          # fichiers cachés sont exclus par défaut.
+          include-hidden-files: true
   deploy:
     runs-on: ubuntu-latest
     needs: build
@@ -102,4 +105,4 @@ jobs:
       - name: install lftp
         run: sudo apt update && sudo apt install lftp --yes
       - name: transfert by ftp
-        run: lftp -e "set ssl:verify-certificate no ; mirror -R --parallel=4 public /" -u "${{ secrets.CREDENTIALS }}" ftp-parisenselle.alwaysdata.net
+        run: lftp -e "set ssl:verify-certificate no ; set ftp:list-options -a ; mirror -R --parallel=4 public /" -u "${{ secrets.CREDENTIALS }}" ftp-parisenselle.alwaysdata.net
